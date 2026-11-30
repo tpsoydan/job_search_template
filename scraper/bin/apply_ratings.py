@@ -12,6 +12,7 @@ ratings.json format: a JSON array of
 
 import argparse
 import json
+import unicodedata
 
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -31,6 +32,12 @@ SCORE_FONTS = {
     4: Font(name="Arial", size=10, bold=True, color="000000"),
     5: Font(name="Arial", size=10, bold=True, color="FFFFFF"),
 }
+
+
+def normalize_name(name):
+    # Accented letters have two Unicode spellings; names listed from disk may use a
+    # different one than the spreadsheet, and the rating would silently not match.
+    return unicodedata.normalize("NFC", name)
 
 
 def update_xlsx(xlsx_path, ratings_by_file):
@@ -83,7 +90,7 @@ def update_xlsx(xlsx_path, ratings_by_file):
         fname = ws.cell(row, desc_col).value if desc_col else None
         if not fname:
             continue
-        rating = ratings_by_file.get(fname)
+        rating = ratings_by_file.get(normalize_name(fname))
         if not rating:
             continue
         score   = rating["score"]
@@ -116,7 +123,10 @@ def update_xlsx(xlsx_path, ratings_by_file):
         base_fill = row_fills[i % 2]
         score_val = row_data[score_col - 1]
         for col_idx, val in enumerate(row_data, start=1):
-            cell = ws.cell(excel_row, col_idx, val)
+            cell = ws.cell(excel_row, col_idx)
+            # Assign explicitly: ws.cell(..., value=None) leaves the old value in
+            # place, so blanks would keep what another row had there before the sort.
+            cell.value = val
             if col_idx == score_col and score_val and isinstance(score_val, int):
                 cell.fill = SCORE_FILLS.get(score_val, base_fill)
                 cell.font = SCORE_FONTS.get(score_val, Font(name="Arial", size=10))
@@ -143,7 +153,7 @@ def main():
         ratings = json.load(f)
 
     ratings_by_file = {
-        r["file"]: {"score": r["score"], "reason": r["reason"], "missing": r.get("missing", "")}
+        normalize_name(r["file"]): {"score": r["score"], "reason": r["reason"], "missing": r.get("missing", "")}
         for r in ratings
     }
     update_xlsx(args.xlsx, ratings_by_file)
