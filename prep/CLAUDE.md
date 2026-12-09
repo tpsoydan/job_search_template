@@ -42,6 +42,16 @@ Paths in this file are relative to `prep/`; from inside a job folder, the librar
 `../../../library/` and the resume folder is `../../../input/resume/`. Reference library files where
 they are: don't copy or symlink them into a job's `input/`.
 
+**Library areas kept in another repo:** some `library/<area>` folders may be symlinks into a separate
+repository (e.g. a personal education/reference repo that outlives the job search). `input/profile.md`
+says which ones and where they point. Reading and writing through `library/<area>/` works the same,
+but a doc promoted into such an area is committed in *that* repo, not the workspace. Keep those
+symlinks relative if the workspace is synced to machines where it sits at another absolute path. A
+job may link the library docs it relies on into its `output/` (relative symlinks, never copies), so
+the job folder shows its study set at a glance. Make one relative base link in `output/` to the
+external repo's root, and point each doc link through it (`<base>/<area>/<doc>.md`): then if the repo
+moves, only the base link changes.
+
 ---
 
 ## Workflow
